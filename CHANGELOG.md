@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.1
+
+### Fixed
+
+- **KWin crash when moving a window after the tiling layout changed**: zone model data exposed to QML Repeater delegates included the KWin tile QObject; when the tiles editor replaced tiles, the stale pointer crashed the QML engine (`QQmlData::wasDeleted` in `variantToJS`). QML components now get a geometry-only projection (`displayZones`), tile references stay in script-side objects.
+
+### New
+
+- **Zone numbers overlay**: <kbd>Meta</kbd> + <kbd>Ctrl</kbd> shows the number of each zone for a couple of seconds, matching the <kbd>Meta</kbd> + <kbd>Ctrl</kbd> + <kbd>Num 1-9</kbd> focus shortcut.
+- **Shift to span while dragging**: bare <kbd>Shift</kbd> toggles zone spanning during a window move, like Ctrl.
+
+### Changed
+
+- **Border spanning on by default**: adjacent zone spanning distance defaults to 40 px, so hovering near the border or an intersection of zones highlights and snaps all adjacent zones together like PowerToys FancyZones (set to 0 to disable).
+
 ## 1.2.0
 
 Fork taken from the latest KZones main (`e261b5f`) with the FancyKZones changes applied on top.

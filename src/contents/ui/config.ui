@@ -375,7 +375,7 @@
              </sizepolicy>
             </property>
             <property name="toolTip">
-             <string>When >0, zones will be combined if the window is dropped in this adjacent spanning distance. Forces zone highlighting anywhere in the zone.</string>
+             <string>When greater than 0, hovering this close to the border between zones highlights and snaps all adjacent zones together, like PowerToys FancyZones. Default 40 px.</string>
             </property>
             <property name="suffix">
              <string> px</string>
@@ -390,7 +390,7 @@
              <number>10</number>
             </property>
             <property name="value">
-             <number>0</number>
+             <number>40</number>
             </property>
            </widget>
           </item>

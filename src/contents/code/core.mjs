@@ -24,7 +24,7 @@ const configKeys = [
   ["disableZonedWindowBorders", false],
   ["showOsdMessages", true],
   ["fadeWindowsWhileMoving", false],
-  ["zoneSpanningDistance", 0],
+  ["zoneSpanningDistance", 40],
   ["enableDwellSpanning", true],
   ["dwellSpanningDelay", 600],
   ["autoSnapAllNew", false],

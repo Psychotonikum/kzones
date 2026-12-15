@@ -26,6 +26,8 @@ PlasmaCore.Dialog {
     property bool resizing: false
     property var clientArea: ({})
     property var displaySize: ({})
+    property var displayZones: []
+    property bool showNumbers: false
     property var currentLayout: ({
             key: "",
             zones: []
@@ -110,7 +112,27 @@ PlasmaCore.Dialog {
         showZoneOverlay = config.zoneOverlayShowWhen == 0;
         spanAnchor = [];
         dwellNeedsLeave = false;
+        showNumbers = false;
         stopDwell();
+    }
+
+    // show the zone numbers overlay (Meta+Ctrl) for a moment so the focus/move shortcuts can be used
+    function showZoneNumbers() {
+        if (!config.enableZoneOverlay) {
+            Utils.osd("Zone overlay is disabled");
+            return;
+        }
+        refreshClientArea();
+        showNumbers = true;
+        if (!mainDialog.shown)
+            show();
+        zoneNumbersTimer.restart();
+    }
+
+    function hideZoneNumbers() {
+        showNumbers = false;
+        if (!moving && mainDialog.shown)
+            hide();
     }
 
     function refreshClientArea() {
@@ -122,6 +144,9 @@ PlasmaCore.Dialog {
         if (!isSameLayout(layout, currentLayout)) {
             log("Layout changed to " + layout.key + " with " + layout.zones.length + " zones");
             currentLayout = layout;
+            // keep QObject references (tile) out of the model data QML bindings read: a destroyed
+            // tile left in a model-data variant map segfaults the Qt QML engine
+            displayZones = toDisplayZones(layout.zones);
         }
     }
 
@@ -211,6 +236,29 @@ PlasmaCore.Dialog {
                 height: bottom - top
             }
         };
+    }
+
+    // plain geometry copy of the zones, without the tile objects, for QML components
+    function toDisplayZones(zones) {
+        return zones.map(zone => ({
+            x: zone.x,
+            y: zone.y,
+            width: zone.width,
+            height: zone.height,
+            padding: zone.padding,
+            area: {
+                x: zone.area.x,
+                y: zone.area.y,
+                width: zone.area.width,
+                height: zone.area.height
+            },
+            rect: {
+                x: zone.rect.x,
+                y: zone.rect.y,
+                width: zone.rect.width,
+                height: zone.rect.height
+            }
+        }));
     }
 
     function isSameRect(a, b) {
@@ -1086,6 +1134,16 @@ PlasmaCore.Dialog {
             focusWindowInZone(zone);
         }
 
+        onShowZoneNumbers: {
+            mainDialog.showZoneNumbers();
+        }
+
+        // Shift tapped while dragging toggles spanning, same as Ctrl (PowerToys FancyZones style)
+        onSpanWithShift: {
+            if (mainDialog.moving)
+                mainDialog.toggleZoneSpanning();
+        }
+
         onSwitchToNextWindowInCurrentZone: {
             if (!Workspace.activeWindow)
                 return;
@@ -1387,18 +1445,19 @@ PlasmaCore.Dialog {
             Components.Zones {
                 id: zoneOverlay
                 config: mainDialog.config
-                layoutZones: mainDialog.currentLayout.zones
+                layoutZones: mainDialog.displayZones
                 aspectRatio: mainDialog.currentLayout.aspectRatio || 16 / 9
                 highlightedZone: mainDialog.highlightedZone
                 spanning: mainDialog.enableSpanning
                 spanAnchor: mainDialog.spanAnchor
                 area: mainDialog.clientArea
+                showNumbers: mainDialog.showNumbers
             }
 
             Components.Selector {
                 id: zoneSelector
                 config: mainDialog.config
-                layoutZones: mainDialog.currentLayout.zones
+                layoutZones: mainDialog.displayZones
                 aspectRatio: mainDialog.currentLayout.aspectRatio || 16 / 9
                 highlightedZone: mainDialog.highlightedZone
                 spanning: mainDialog.enableSpanning
@@ -1453,6 +1512,12 @@ PlasmaCore.Dialog {
 
         // the first time the overlay is shown its window and graphics are set up, which makes the first drag stall
         // show it once invisibly shortly after login instead, the graphics stay set up after hiding it
+        Timer {
+            id: zoneNumbersTimer
+            interval: 2000
+            onTriggered: mainDialog.hideZoneNumbers()
+        }
+
         Timer {
             id: warmUpTimer
             interval: 3000

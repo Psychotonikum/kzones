@@ -9,6 +9,7 @@ Item {
     property var config
     property var layoutZones: []
     property var highlightedZone: []
+    property bool showNumbers: false
     property bool spanning: false
     property var spanAnchor: []
     // proportions of the area the zones cover
@@ -101,6 +102,19 @@ Item {
                     anchors.horizontalCenter: parent.right
                     anchors.verticalCenter: parent.top
                 }
+            }
+
+            // zone number, shown while the zone numbers overlay is active (Meta+Ctrl)
+            Text {
+                visible: zones.showNumbers
+                anchors.centerIn: parent
+                text: zoneIndex + 1
+                color: active ? colorHelper.accentColor : colorHelper.textColor
+                font.bold: true
+                font.pixelSize: Math.max(24, Math.min(96, Math.min(parent.width, parent.height) * 0.22))
+                style: Text.Outline
+                styleColor: colorHelper.backgroundColor
+                z: 2
             }
 
             // zone border
