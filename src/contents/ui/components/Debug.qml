@@ -29,7 +29,6 @@ ColumnLayout {
             font.pixelSize: 14
             font.family: "Hack"
         }
-
     }
 
     Repeater {
@@ -49,13 +48,10 @@ ColumnLayout {
                 font.pixelSize: 14
                 font.family: "Hack"
             }
-
         }
-
     }
 
     Components.ColorHelper {
         id: colorHelper
     }
-
 }

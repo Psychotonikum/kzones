@@ -19,5 +19,4 @@ MultiEffect {
     ColorHelper {
         id: colorHelper
     }
-
 }

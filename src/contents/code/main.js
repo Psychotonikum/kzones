@@ -1,7 +1,1 @@
-// This file is necessary so the script can be packaged correctly.
-
-// ┌───┬─────────┬───┐
-// │   │         │   │
-// ├───┤  ● ω ●  ├───┤
-// │   │         │   │
-// └───┴─────────┴───┘
+// This is necessary to package the script

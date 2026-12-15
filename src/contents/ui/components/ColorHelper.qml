@@ -12,7 +12,6 @@ Item {
 
         if (theme === "dark")
             return Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, "black", 0.3);
-
     }
     property var buttonColor: {
         if (theme === "light")
@@ -20,7 +19,6 @@ Item {
 
         if (theme === "dark")
             return Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, "white", 0.1);
-
     }
     property var accentColor: {
         return Kirigami.Theme.hoverColor;
@@ -35,7 +33,6 @@ Item {
 
         if (theme === "dark")
             return Qt.rgba(0, 0, 0, 0.4);
-
     }
 
     function getBorderColor(color) {
@@ -44,7 +41,6 @@ Item {
 
         if (theme === "dark")
             return Kirigami.ColorUtils.tintWithAlpha(color, "white", 0.1);
-
     }
 
     function tintWithAlpha(color, tint, alpha) {
