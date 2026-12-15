@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.2.0
+
+Fork taken from the latest KZones main (`e261b5f`) with the FancyKZones changes applied on top.
+
+### New
+
+- **Ctrl spanning while dragging** (KZones PR #226): tap <kbd>Ctrl</kbd> while moving a window to toggle zone spanning. Ignored when no window is being dragged.
+- **Focus window in zone** (KZones PR #219): <kbd>Meta</kbd> + <kbd>Ctrl</kbd> + <kbd>Num 1-9</kbd> focuses the window in that zone, pressing again cycles through the windows in it.
+- **Disable window decorations for zoned windows** (KZones PR #222): optional borderless zoned windows, decoration restored when the window leaves its zone.
+- **Cycling zones crosses screens** (KZones PR #223): next/previous zone past the last/first zone continues on the next/previous screen.
+- **Settings apply without restarting** (KZones PR #210): configuration changes are polled and applied automatically.
+
+### Changed
+
+- Configuration loading, logging and helpers moved into `code/core.mjs` and `code/utils.mjs`, matching the current KZones module layout.
+
+### Notes
+
+- KZones issue #218 (zone spanning) is covered by the FancyKZones spanning implementation.
+- KZones issue #199 (per monitor default layouts) is covered by KWin's own per-output tiling layouts, which KWin persists across sessions.
+
 ## 1.1.2
 
 ### Fixed

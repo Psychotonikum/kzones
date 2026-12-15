@@ -326,6 +326,16 @@
            </widget>
           </item>
           <item>
+           <widget class="QCheckBox" name="kcfg_disableZonedWindowBorders">
+            <property name="text">
+             <string>Disable window decorations for zoned windows</string>
+            </property>
+            <property name="toolTip">
+             <string>Removes the title bar and borders from windows placed in a zone. The decoration comes back when the window leaves its zone or is restored.</string>
+            </property>
+           </widget>
+          </item>
+          <item>
            <widget class="QCheckBox" name="kcfg_autoSnapAllNew">
             <property name="text">
              <string>Automatically snap all new windows</string>

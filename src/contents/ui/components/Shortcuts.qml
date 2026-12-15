@@ -6,6 +6,8 @@ Item {
     signal moveActiveWindowToPreviousZone
     signal toggleZoneOverlay
     signal toggleZoneSpanning
+    signal spanWhileMoving
+    signal focusZone(int zone)
     signal switchToNextWindowInCurrentZone
     signal switchToPreviousWindowInCurrentZone
     signal moveActiveWindowToZone(int zone)
@@ -54,6 +56,18 @@ Item {
         }
     }
 
+    // FancyZones-style Ctrl to select multiple zones while dragging (PR #226). KWin
+    // scripts cannot read modifier state during a drag, so this is a global shortcut
+    // on the bare Control key; main.qml ignores it unless a window is being moved.
+    ShortcutHandler {
+        name: "FancyKZones: Span multiple zones while moving"
+        text: "FancyKZones: Span multiple zones while moving"
+        sequence: "Control"
+        onActivated: {
+            spanWhileMoving();
+        }
+    }
+
     ShortcutHandler {
         name: "FancyKZones: Switch to next window in current zone"
         text: "FancyKZones: Switch to next window in current zone"
@@ -87,10 +101,20 @@ Item {
         }
     }
 
+    // Alt+Ctrl+Num moves the active window to a zone, Meta+Ctrl+Num focuses the window in it (PR #219)
     Repeater {
         model: [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
-        delegate: Item {}
+        delegate: Item {
+            ShortcutHandler {
+                name: "FancyKZones: Focus window in zone " + modelData
+                text: "FancyKZones: Focus window in zone " + modelData
+                sequence: "Meta+Ctrl+Num+" + modelData
+                onActivated: {
+                    focusZone(modelData - 1);
+                }
+            }
+        }
     }
 
     ShortcutHandler {

@@ -5,6 +5,8 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore
 
 import "components" as Components
+import "../code/core.mjs" as Core
+import "../code/utils.mjs" as Utils
 
 PlasmaCore.Dialog {
 
@@ -31,6 +33,7 @@ PlasmaCore.Dialog {
     property var highlightedZone: []
     property var activeScreen: null
     property var config: ({})
+    property string configFingerprint: ""
     property bool showZoneOverlay: config.zoneOverlayShowWhen == 0
     property var errors: []
     property bool enteredEdge: false
@@ -56,63 +59,35 @@ PlasmaCore.Dialog {
     height: displaySize.height
 
     function loadConfig() {
-        // load values from configuration
-        config = {
-            // enable zone selector
-            enableZoneSelector: KWin.readConfig("enableZoneSelector", true),
-            // distance from the top of the screen to trigger the zone selector
-            zoneSelectorTriggerDistance: KWin.readConfig("zoneSelectorTriggerDistance", 1),
-            // enable zone overlay
-            enableZoneOverlay: KWin.readConfig("enableZoneOverlay", true),
-            // show zone overlay when
-            zoneOverlayShowWhen: KWin.readConfig("zoneOverlayShowWhen", 0),
-            // highlight target zone
-            zoneOverlayHighlightTarget: KWin.readConfig("zoneOverlayHighlightTarget", 0),
-            // zone overlay indicator display
-            zoneOverlayIndicatorDisplay: KWin.readConfig("zoneOverlayIndicatorDisplay", 0),
-            // enable edge snapping
-            enableEdgeMode: KWin.readConfig("enableEdgeMode", 0),
-            // distance from the edge of the screen to trigger the edge snapping
-            edgeSnappingTriggerDistance: KWin.readConfig("edgeSnappingTriggerDistance", 1),
-            // bumping the edge to show the overlay also starts spanning
-            bumpStartsSpanning: KWin.readConfig("bumpStartsSpanning", false),
-            // remember window geometries before snapping to a zone, and restore them when the window is removed from their zone
-            rememberWindowGeometries: KWin.readConfig("rememberWindowGeometries", true),
-            // show osd messages
-            showOsdMessages: KWin.readConfig("showOsdMessages", true),
-            // fade windows while moving
-            fadeWindowsWhileMoving: KWin.readConfig("fadeWindowsWhileMoving", false),
-            // zone spanning distance in pixels (if 0 span logic is skipped)
-            zoneSpanningDistance: KWin.readConfig("zoneSpanningDistance", 0),
-            // hold the cursor still over a zone to start spanning from it
-            enableDwellSpanning: KWin.readConfig("enableDwellSpanning", true),
-            // how long the cursor needs to be held still in milliseconds
-            dwellSpanningDelay: KWin.readConfig("dwellSpanningDelay", 600),
-            // auto snap all windows
-            autoSnapAllNew: KWin.readConfig("autoSnapAllNew", false),
-            // filter mode
-            filterMode: KWin.readConfig("filterMode", 0),
-            // filter list
-            filterList: KWin.readConfig("filterList", ""),
-            // polling rate in milliseconds
-            pollingRate: KWin.readConfig("pollingRate", 100),
-            // enable debug logging
-            enableDebugLogging: KWin.readConfig("enableDebugLogging", false),
-            // enable debug overlay
-            enableDebugOverlay: KWin.readConfig("enableDebugOverlay", false)
-        };
+        Core.loadConfig();
+    }
 
-        if (config.zoneSpanningDistance > 0) {
-            config.zoneOverlayHighlightTarget = 1;
+    function reloadConfigIfChanged() {
+        if (Core.getConfigFingerprint() === configFingerprint)
+            return;
+
+        log("Configuration changed, applying it without restarting");
+        Core.loadConfig();
+        config = Core.config;
+        configFingerprint = Core.getConfigFingerprint();
+
+        if (!moving) {
+            showZoneOverlay = config.zoneOverlayShowWhen == 0;
+            highlightedZone = [];
+            enableSpanning = false;
+            spanAnchor = [];
+            dwellNeedsLeave = false;
+            stopDwell();
         }
-
-        log("Config loaded: " + JSON.stringify(config));
+        refreshClientArea();
+        for (let i = 0; i < Workspace.stackingOrder.length; i++) {
+            matchZone(Workspace.stackingOrder[i]);
+            connectSignals(Workspace.stackingOrder[i]);
+        }
     }
 
     function log(message) {
-        if (!config.enableDebugLogging)
-            return;
-        console.log("FancyKZones: " + message);
+        Utils.log(message);
     }
 
     function show() {
@@ -330,19 +305,11 @@ PlasmaCore.Dialog {
     }
 
     function isPointInside(x, y, geometry) {
-        return x >= geometry.x && x <= geometry.x + geometry.width && y >= geometry.y && y <= geometry.y + geometry.height;
+        return Utils.isPointInside(x, y, geometry);
     }
 
     function isHovering(item) {
-        if (!item)
-            return false;
-        const itemGlobal = item.mapToGlobal(Qt.point(0, 0));
-        return isPointInside(Workspace.cursorPos.x, Workspace.cursorPos.y, {
-            x: itemGlobal.x,
-            y: itemGlobal.y,
-            width: item.width * item.scale,
-            height: item.height * item.scale
-        });
+        return Utils.isHovering(item);
     }
 
     function checkFilter(client) {
@@ -430,9 +397,12 @@ PlasmaCore.Dialog {
         saveClientGeometry(client, zones);
 
         if (zones.length === 0) {
+            setClientZoned(client, false);
             setZoneTiles(client, []);
             return;
         }
+
+        setClientZoned(client, true);
 
         // a single zone is a kwin tile, let kwin manage the window so it follows the tile when the layout is edited
         if (zones.length === 1 && manageClient(zones[0].tile, client)) {
@@ -451,6 +421,65 @@ PlasmaCore.Dialog {
         client.frameGeometry = newGeometry;
     }
 
+    // windows whose geometry best matches a zone, also covers windows KZones never snapped itself (PR #219)
+    function getWindowsInZoneByGeometry(zone, zoneGeometries) {
+        const windows = [];
+        const allWindows = Workspace.stackingOrder;
+        for (let i = 0; i < allWindows.length; i++) {
+            const client = allWindows[i];
+            if (!checkFilter(client) || client.minimized)
+                continue;
+            if (client.output !== activeScreen)
+                continue;
+            // an empty list means the window is on all desktops / activities
+            if (client.desktops.length > 0 && !client.desktops.includes(getDesktop(client.output)))
+                continue;
+            if (client.activities.length > 0 && !client.activities.includes(Workspace.currentActivity))
+                continue;
+            if (Utils.bestOverlappingZone(client.frameGeometry, zoneGeometries) !== zone)
+                continue;
+            windows.push({
+                "client": client,
+                "key": Utils.windowKey(client, i)
+            });
+        }
+        return windows;
+    }
+
+    function focusWindowInZone(zone) {
+        refreshClientArea();
+        const layout = getLayout(activeScreen);
+        const zones = layout.zones;
+        if (zone < 0 || zone >= zones.length) {
+            Utils.osd(`Zone ${zone + 1} does not exist`);
+            return;
+        }
+        const zoneGeometries = zones.map(zone => zone.rect);
+        const candidates = getWindowsInZoneByGeometry(zone, zoneGeometries);
+        const client = Utils.pickWindowInZone(candidates, Workspace.stackingOrder, Workspace.activeWindow);
+        if (!client) {
+            log("No window found in zone " + zone);
+            return;
+        }
+        log("Focusing client " + client.resourceClass.toString() + " in zone " + zone + " (" + candidates.length + " candidate(s))");
+        Workspace.activeWindow = client;
+    }
+
+    // FancyZones-style borderless zoned windows, restores the border the window had before (PR #222)
+    function setClientZoned(client, zoned) {
+        if (!config.disableZonedWindowBorders)
+            return;
+        if (zoned) {
+            if (client.oldBorder === undefined)
+                client.oldBorder = client.noBorder;
+            if (!client.noBorder)
+                client.noBorder = true;
+        } else if (client.oldBorder !== undefined) {
+            client.noBorder = client.oldBorder;
+            client.oldBorder = undefined;
+        }
+    }
+
     function restoreClientGeometry(client) {
         if (!checkFilter(client) || getClientZoneTiles(client).length === 0)
             return;
@@ -460,6 +489,7 @@ PlasmaCore.Dialog {
         if (isCustomTile(client.tile))
             unmanageClient(client);
         setZoneTiles(client, []);
+        setClientZoned(client, false);
         if (config.rememberWindowGeometries && client.oldGeometry) {
             const geometry = client.oldGeometry;
             client.frameGeometry = Qt.rect(geometry.x, geometry.y, geometry.width, geometry.height);
@@ -707,7 +737,7 @@ PlasmaCore.Dialog {
 
     function toggleZoneOverlay() {
         if (!config.enableZoneOverlay) {
-            osdDbus.exec("Zone overlay is disabled");
+            Utils.osd("Zone overlay is disabled");
         } else if (moving) {
             showZoneOverlay = !showZoneOverlay;
             if (!showZoneOverlay) {
@@ -716,7 +746,7 @@ PlasmaCore.Dialog {
                 spanAnchor = [];
             }
         } else {
-            osdDbus.exec("The overlay can only be shown while moving a window");
+            Utils.osd("The overlay can only be shown while moving a window");
         }
     }
 
@@ -729,7 +759,7 @@ PlasmaCore.Dialog {
             spanAnchor = enableSpanning ? highlightedZone.slice() : [];
             dwellNeedsLeave = true;
         } else {
-            osdDbus.exec("The overlay can only be shown while moving a window");
+            Utils.osd("The overlay can only be shown while moving a window");
         }
     }
 
@@ -957,6 +987,7 @@ PlasmaCore.Dialog {
                     if (shown) {
                         moveClientToZone(client, highlightedZone, currentLayout);
                     } else {
+                        setClientZoned(client, false);
                         setZoneTiles(client, []);
                     }
                 }
@@ -1000,6 +1031,16 @@ PlasmaCore.Dialog {
                 moveClientToClosestZone(client);
             const zone = getClientZone(client, layout);
             const primary = (zone.length > 0) ? zone[0] : 0;
+            // cycling past the last zone continues on the next screen (PR #223)
+            if (zone.length > 0 && primary + 1 >= layout.zones.length && typeof Workspace.slotWindowToNextScreen === "function") {
+                const output = client.output;
+                Workspace.slotWindowToNextScreen();
+                const targetLayout = getLayout(client.output);
+                if (client.output !== output && targetLayout.zones.length > 0) {
+                    moveClientToZone(client, [0], targetLayout);
+                    return;
+                }
+            }
             moveClientToZone(client, [(primary + 1) % layout.zones.length], layout);
         }
 
@@ -1014,6 +1055,16 @@ PlasmaCore.Dialog {
                 moveClientToClosestZone(client);
             const zone = getClientZone(client, layout);
             const primary = (zone.length > 0) ? zone[0] : 0;
+            // cycling past the first zone continues on the previous screen (PR #223)
+            if (zone.length > 0 && primary === 0 && typeof Workspace.slotWindowToPrevScreen === "function") {
+                const output = client.output;
+                Workspace.slotWindowToPrevScreen();
+                const targetLayout = getLayout(client.output);
+                if (client.output !== output && targetLayout.zones.length > 0) {
+                    moveClientToZone(client, [targetLayout.zones.length - 1], targetLayout);
+                    return;
+                }
+            }
             moveClientToZone(client, [(primary - 1 + layout.zones.length) % layout.zones.length], layout);
         }
 
@@ -1023,6 +1074,16 @@ PlasmaCore.Dialog {
 
         onToggleZoneSpanning: {
             mainDialog.toggleZoneSpanning();
+        }
+
+        // Ctrl tapped while dragging (PR #226): only act during a move so a plain Ctrl press is ignored
+        onSpanWhileMoving: {
+            if (mainDialog.moving)
+                mainDialog.toggleZoneSpanning();
+        }
+
+        onFocusZone: zone => {
+            focusWindowInZone(zone);
         }
 
         onSwitchToNextWindowInCurrentZone: {
@@ -1049,7 +1110,7 @@ PlasmaCore.Dialog {
             if (zone < layout.zones.length) {
                 moveClientToZone(client, [zone], layout);
             } else {
-                osdDbus.exec(`Zone ${zone + 1} does not exist`);
+                Utils.osd(`Zone ${zone + 1} does not exist`);
             }
         }
 
@@ -1087,7 +1148,11 @@ PlasmaCore.Dialog {
     }
 
     Component.onCompleted: {
-        mainDialog.loadConfig();
+        Core.init(KWin, Workspace);
+        Core.registerQMLComponent("root", mainDialog);
+        Core.registerQMLComponent("dbusCall", dbusCall);
+        Core.loadConfig();
+        configFingerprint = Core.getConfigFingerprint();
         // refresh client area
         refreshClientArea();
 
@@ -1275,16 +1340,13 @@ PlasmaCore.Dialog {
         }
 
         DBusCall {
-            id: osdDbus
+            id: dbusCall
 
-            service: "org.kde.plasmashell"
-            path: "/org/kde/osdService"
-            method: "showText"
-
-            function exec(text, icon = "preferences-desktop-virtual") {
-                if (!config.showOsdMessages)
-                    return;
-                this.arguments = [icon, text];
+            function exec(service, path, method, arguments = []) {
+                this.service = service;
+                this.path = path;
+                this.method = method;
+                this.arguments = arguments;
                 this.call();
             }
         }
@@ -1379,15 +1441,14 @@ PlasmaCore.Dialog {
             }
         }
 
-        // options connection
-        Connections {
-            //! not working at the moment
-            target: Options
-
-            function onConfigChanged() {
-                log("Config changed");
-                mainDialog.loadConfig();
-            }
+        // KWin scripts have no writable config API and Options.onConfigChanged does not fire
+        // here, so poll a fingerprint of the settings and reload when the config dialog saves
+        Timer {
+            id: configWatcher
+            interval: 350
+            running: true
+            repeat: true
+            onTriggered: mainDialog.reloadConfigIfChanged()
         }
 
         // the first time the overlay is shown its window and graphics are set up, which makes the first drag stall

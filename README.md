@@ -6,6 +6,8 @@ KDE KWin Script for snapping windows into zones. Handy when using a (super) ultr
 
 FancyKZones is a fork of [KZones](https://github.com/gerritdevriese/kzones) by gerritdevriese, reworked to look, feel and operate more like [PowerToys FancyZones](https://learn.microsoft.com/windows/powertoys/fancyzones). Zones come from the tiling layouts built into KDE Plasma, windows can span multiple zones, and everything can be done with the mouse alone, as far as the limits of KWin scripts allow.
 
+This repository is forked from the latest KZones `main` (post 0.9.3 module layout, config and utilities in `code/core.mjs` / `code/utils.mjs`) with the FancyKZones changes applied on top, plus fixes for open KZones issues and useful pull requests, listed below.
+
 ## What's different from KZones
 
 ### Designed to work like FancyZones
@@ -29,6 +31,19 @@ There are no JSON layouts to maintain. Zones are the tiles of the KWin tiling la
 ### Removed
 
 Because layouts now come from KWin, the JSON layouts, layout cycling, the activate layout shortcuts, tracking the layout per screen and the per-zone `applications`, `color` and `indicator` options are gone.
+
+### KZones issues and pull requests included
+
+- **#218 Zone spanning** - implemented natively: drop near a zone border, hold the cursor still on a zone indicator, use the spanning shortcut, or adjust a span with <kbd>Meta</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + arrows.
+- **#199 Per monitor default layouts** - solved by design rather than by a setting: zones are the KWin tiling layouts, and KWin saves each output's layout in `kwinrc` under `[Tiling]` keyed by the output UUID and loads it at startup. Each monitor keeps its own layout across sessions and there is no layout selection to reset.
+- **#226 Ctrl zone spanning while dragging** - added as the `FancyKZones: Span multiple zones while moving` shortcut on the bare <kbd>Ctrl</kbd> key; it is ignored unless a window is being dragged.
+- **#222 Option to disable borders for zoned windows** - added under Behaviour, restores the previous decoration when the window leaves its zone.
+- **#219 Shortcut to focus the window occupying a zone** - <kbd>Meta</kbd> + <kbd>Ctrl</kbd> + <kbd>Num 1-9</kbd>, cycles windows in that zone when pressed again.
+- **#223 Cross to adjacent screen when cycling past the last/first zone** - move next/previous zone continues onto the next/previous screen.
+- **#210 Apply saved configuration without restart** - settings are polled and applied without disabling the script.
+- Upstream merged PRs #207 (restore shortcut) and #220 (active zone indicator on top) are present.
+
+Not taken: the JSON-layout PRs (#224 premade layouts / sticky resizing / snap assist, #206 visual editor, #215, #216, #209, #212, #225, #185, #196, #197, #154, #123) build on KZones' JSON layouts, per-screen layout tracking and layout cycling, which this fork removes in favour of KWin's own tiling layouts; #127 is superseded by #219; #217 changes the JSON zone selector behaviour.
 
 ## Features
 
@@ -132,6 +147,10 @@ The script will remember the geometry of each window when it's moved to a zone. 
 
 - Enable or disable this behavior.
 
+#### Disable window decorations for zoned windows
+
+Removes the title bar and borders from windows placed in a zone. The decoration is restored when the window leaves its zone, is restored, or is dropped outside the zones.
+
 #### Automatically snap all new windows
 
 When a new window is launched, the script will automatically snap it to its closest zone.
@@ -207,6 +226,8 @@ List of all available shortcuts:
 | Switch to next window in current zone              | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Up</kbd>                    |
 | Toggle zone overlay                                | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>                     |
 | Toggle zone spanning                               | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd>                     |
+| Span multiple zones while moving                   | <kbd>Ctrl</kbd> (tap while dragging a window)                       |
+| Focus window in zone                               | <kbd>Meta</kbd> + <kbd>Ctrl</kbd> + <kbd>Num 1-9</kbd>              |
 | Move active window up                              | <kbd>Meta</kbd> + <kbd>Up</kbd>                                     |
 | Move active window down                            | <kbd>Meta</kbd> + <kbd>Down</kbd>                                   |
 | Move active window left                            | <kbd>Meta</kbd> + <kbd>Left</kbd>                                   |
@@ -256,10 +277,9 @@ Make sure the screen has a tiling layout, you can check this by pressing <kbd>Me
 
 KWin keeps the code of a script in memory until KWin itself restarts, disabling and enabling the script again is not enough after updating it. Log out and back in to load the new version.
 
-### My settings are not saved
+### My settings are not applied
 
-After changing settings, reload the script by disabling, saving and enabling it again.  
-This is a known issue with the KWin Scripting API
+Settings are picked up automatically within a fraction of a second (a settings fingerprint is polled), no need to disable and enable the script. If they still do not apply, check the KWin journal for QML errors and reload the script.
 
 ### The screen turns black while moving a window
 
