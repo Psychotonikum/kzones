@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2
+
+### New
+
+- **Shift is a true hold-modifier while dragging**, not a toggle: the `fancykzones-modifiers` daemon watches the physical Shift key (evdev) and answers one session-bus method (`wal.tl.FancyKZones.Modifiers.IsShiftPressed`), which the script polls during a move. Hold Shift = spanning on, release = off, matching PowerToys FancyZones. The Shift shortcut was removed.
+
 ## 1.2.1
 
 ### Fixed

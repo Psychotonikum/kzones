@@ -7,7 +7,6 @@ Item {
     signal toggleZoneOverlay
     signal toggleZoneSpanning
     signal spanWhileMoving
-    signal spanWithShift
     signal showZoneNumbers
     signal focusZone(int zone)
     signal switchToNextWindowInCurrentZone
@@ -55,16 +54,6 @@ Item {
         sequence: "Ctrl+Alt+V"
         onActivated: {
             toggleZoneSpanning();
-        }
-    }
-
-    // Shift tapped while dragging (PowerToys FancyZones style); main.qml ignores it unless moving
-    ShortcutHandler {
-        name: "FancyKZones: Span multiple zones with Shift"
-        text: "FancyKZones: Span multiple zones with Shift"
-        sequence: "Shift"
-        onActivated: {
-            spanWithShift();
         }
     }
 
