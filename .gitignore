@@ -1,2 +1,3 @@
 contents/ui/config_ui.py
 *.kwinscript
+dist/
