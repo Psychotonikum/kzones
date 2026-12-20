@@ -990,8 +990,6 @@ PlasmaCore.Dialog {
                     moving = true;
                     moved = false;
                     resizing = false;
-                    shiftSpanning = false;
-                    shiftHeld = false;
                     log("Move start " + client.resourceClass.toString());
                     mainDialog.show();
                 }

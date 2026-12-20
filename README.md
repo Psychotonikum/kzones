@@ -21,7 +21,6 @@ While dragging, FancyZones uses <kbd>Shift</kbd> or a non-primary mouse button t
 - **Hold still on a zone indicator** to start spanning, a ring around the cursor shows the progress. Move off it and hold still on an indicator again to stop spanning, the ring drains instead.
 - **Bump a window into the edge of the screen** to show or hide the zone overlay.
 - **Drop a window close to the border between zones** to span both of them, like FancyZones: the adjacent zones merge into one highlight when the cursor is within the adjacent zone spanning distance (default 40 px), including all four zones at an intersection.
-- **Hold <kbd>Shift</kbd> while dragging** to enable zone spanning as long as the key is held, exactly like the FancyZones modifier. This needs the tiny `fancykzones-modifiers` daemon (reads the physical Shift key via evdev and exposes it over the session bus) because KWin scripts cannot see modifier keys during a drag.
 
 The keyboard [shortcuts](#shortcuts) still work too, including shortcuts to toggle the overlay and spanning while dragging.
 
@@ -41,7 +40,7 @@ Because layouts now come from KWin, the JSON layouts, layout cycling, the activa
 
 - **#218 Zone spanning** - implemented natively: drop near a zone border, hold the cursor still on a zone indicator, use the spanning shortcut, or adjust a span with <kbd>Meta</kbd> + <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + arrows.
 - **#199 Per monitor default layouts** - solved by design rather than by a setting: zones are the KWin tiling layouts, and KWin saves each output's layout in `kwinrc` under `[Tiling]` keyed by the output UUID and loads it at startup. Each monitor keeps its own layout across sessions and there is no layout selection to reset.
-- **#226 Ctrl zone spanning while dragging** - added as the `FancyKZones: Span multiple zones while moving` shortcut on the bare <kbd>Ctrl</kbd> key; it is ignored unless a window is being dragged. Holding <kbd>Shift</kbd> while dragging is the real PowerToys-style modifier (see above).
+- **#226 Ctrl zone spanning while dragging** - added as the `FancyKZones: Span multiple zones while moving` shortcut on the bare <kbd>Ctrl</kbd> key; it is ignored unless a window is being dragged. A bare <kbd>Shift</kbd> shortcut does the same for the PowerToys FancyZones Shift behaviour.
 - **#222 Option to disable borders for zoned windows** - added under Behaviour, restores the previous decoration when the window leaves its zone.
 - **#219 Shortcut to focus the window occupying a zone** - <kbd>Meta</kbd> + <kbd>Ctrl</kbd> + <kbd>Num 1-9</kbd>, cycles windows in that zone when pressed again.
 - **#223 Cross to adjacent screen when cycling past the last/first zone** - move next/previous zone continues onto the next/previous screen.
@@ -231,8 +230,7 @@ List of all available shortcuts:
 | Switch to next window in current zone              | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Up</kbd>                    |
 | Toggle zone overlay                                | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>C</kbd>                     |
 | Toggle zone spanning                               | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd>                     |
-| Span multiple zones while moving (tap)             | <kbd>Ctrl</kbd> (tap while dragging a window)                       |
-| Span multiple zones (hold modifier)                | hold <kbd>Shift</kbd> while dragging                                 |
+| Span multiple zones while moving                   | <kbd>Ctrl</kbd> or <kbd>Shift</kbd> (tap while dragging a window)   |
 | Show zone numbers                                  | <kbd>Meta</kbd> + <kbd>Ctrl</kbd>                                   |
 | Focus window in zone                               | <kbd>Meta</kbd> + <kbd>Ctrl</kbd> + <kbd>Num 1-9</kbd>              |
 | Move active window up                              | <kbd>Meta</kbd> + <kbd>Up</kbd>                                     |
